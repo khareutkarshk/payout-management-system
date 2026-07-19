@@ -1,0 +1,3 @@
+export const ADVANCE_PAYOUT_PERCENTAGE = 0.10;
+
+export const WITHDRAWAL_COOLDOWN_HOURS = 24;

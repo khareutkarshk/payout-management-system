@@ -1,0 +1,177 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SaleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TransactionReferenceType {
+  PAYOUT
+  WITHDRAWAL
+}
+
+enum PayoutType {
+  ADVANCE
+  FINAL
+  ADJUSTMENT
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum WithdrawalStatus {
+  REQUESTED
+  PROCESSING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+
+  sales     Sale[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id                  String   @id @default(cuid())
+
+  username            String   @unique
+  email               String   @unique
+
+  withdrawableBalance Decimal  @default(0) @db.Decimal(12,2)
+
+  lastWithdrawalAt    DateTime?
+
+  sales               Sale[]
+  payouts             Payout[]
+  withdrawals         Withdrawal[]
+  transactions        Transaction[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Sale {
+  id              String      @id @default(cuid())
+
+  userId          String
+  brandId         String
+
+  earning         Decimal     @db.Decimal(12,2)
+
+  status          SaleStatus  @default(PENDING)
+
+  advancePaid     Boolean     @default(false)
+
+  advanceAmount   Decimal     @default(0) @db.Decimal(12,2)
+
+  user            User        @relation(fields: [userId], references: [id])
+
+  brand           Brand       @relation(fields: [brandId], references: [id])
+
+  payouts         Payout[]
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([userId])
+
+  @@index([status])
+
+  @@index([status, advancePaid])
+}
+
+model Payout {
+  id          String        @id @default(cuid())
+
+  userId      String
+  saleId      String
+
+  type        PayoutType
+  status      PayoutStatus @default(PENDING)
+
+  amount      Decimal      @db.Decimal(12,2)
+
+  failureReason String?
+
+  user        User         @relation(fields: [userId], references: [id])
+  sale        Sale         @relation(fields: [saleId], references: [id])
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([saleId])
+  @@index([status])
+}
+
+model Withdrawal {
+  id          String             @id @default(cuid())
+
+  userId      String
+
+  amount      Decimal            @db.Decimal(12,2)
+
+  status      WithdrawalStatus   @default(REQUESTED)
+
+  failureReason String?
+
+  user        User               @relation(fields: [userId], references: [id])
+
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Transaction {
+  id              String                    @id @default(cuid())
+
+  userId          String
+
+  type            TransactionType
+
+  amount          Decimal                   @db.Decimal(12,2)
+
+  balanceAfter    Decimal                   @db.Decimal(12,2)
+
+  referenceType   TransactionReferenceType
+
+  referenceId     String
+
+  description     String?
+
+  user            User @relation(fields: [userId], references: [id])
+
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+}
